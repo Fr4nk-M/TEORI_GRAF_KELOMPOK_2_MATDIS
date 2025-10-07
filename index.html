@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Teori Graf - Peta Rute Wisata Medan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e0eafc; /* Fallback */
+            background: linear-gradient(to top right, #e0eafc, #ffffff, #cfdef3);
+        }
+        .card {
+            background-color: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(209, 213, 219, 0.5);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            transition: all 0.3s ease;
+        }
+        #graphCanvas {
+            cursor: grab;
+            border-radius: 0.75rem;
+        }
+        #graphCanvas:active {
+            cursor: grabbing;
+        }
+        .btn-icon {
+             display: inline-block;
+             vertical-align: text-bottom;
+             margin-right: 0.5rem;
+        }
+        .text-shadow {
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        #main-content {
+            transition: margin-right 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4 md:p-6">
+
+    <div id="main-content" class="w-full max-w-7xl">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-800 tracking-tight text-shadow">Peta Rute Cerdas Wisata Medan</h1>
+            <p class="text-slate-600 mt-2 text-lg">Temukan rute tercepat dengan simulasi kondisi lalu lintas.</p>
+        </div>
+
+        <!-- Panel Kontrol -->
+        <div class="card p-5 rounded-xl shadow-lg mb-6">
+             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+                <!-- Kolom 1: Pilihan Rute -->
+                <div class="space-y-4">
+                    <div>
+                        <label for="startNode" class="font-semibold text-gray-700 block mb-2 text-left">Lokasi Awal:</label>
+                        <select id="startNode" class="w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50 p-3"></select>
+                    </div>
+                    <div>
+                        <label for="endNode" class="font-semibold text-gray-700 block mb-2 text-left">Lokasi Tujuan:</label>
+                        <select id="endNode" class="w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50 p-3"></select>
+                    </div>
+                </div>
+
+                <!-- Kolom 2: Kondisi Lalu Lintas -->
+                <div>
+                     <label class="font-semibold text-gray-700 block mb-2 text-left">Kondisi Lalu Lintas:</label>
+                     <div class="grid grid-cols-3 gap-2 rounded-lg bg-gray-200 p-1">
+                         <div>
+                             <input type="radio" name="traffic" id="traffic-lancar" value="lancar" class="sr-only peer">
+                             <label for="traffic-lancar" class="flex items-center justify-center cursor-pointer rounded-md p-2 text-gray-500 ring-2 ring-transparent transition-all hover:bg-gray-50 peer-checked:text-green-600 peer-checked:bg-white peer-checked:shadow">
+                                 <p class="font-semibold">Lancar</p>
+                             </label>
+                         </div>
+                         <div>
+                             <input type="radio" name="traffic" id="traffic-normal" value="normal" class="sr-only peer" checked>
+                             <label for="traffic-normal" class="flex items-center justify-center cursor-pointer rounded-md p-2 text-gray-500 ring-2 ring-transparent transition-all hover:bg-gray-50 peer-checked:text-blue-600 peer-checked:bg-white peer-checked:shadow">
+                                 <p class="font-semibold">Normal</p>
+                             </label>
+                         </div>
+                         <div>
+                             <input type="radio" name="traffic" id="traffic-macet" value="macet" class="sr-only peer">
+                             <label for="traffic-macet" class="flex items-center justify-center cursor-pointer rounded-md p-2 text-gray-500 ring-2 ring-transparent transition-all hover:bg-gray-50 peer-checked:text-red-600 peer-checked:bg-white peer-checked:shadow">
+                                 <p class="font-semibold">Macet</p>
+                             </label>
+                         </div>
+                     </div>
+                </div>
+
+                <!-- Kolom 3: Aksi & Kontrol -->
+                <div class="space-y-4">
+                    <button id="findPathBtn" class="w-full flex items-center justify-center bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold py-3 px-6 text-lg rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-300 shadow-lg transform hover:scale-105">
+                         <svg class="btn-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.28 9.72a4 4 0 1 0-5.66 5.66l-1.34 1.34a2 2 0 1 0 2.83 2.83l4.83-4.83a4 4 0 0 0-0.66-5z"/><path d="M14.12 12.12a2 2 0 1 0-2.83-2.83 2 2 0 0 0 2.83 2.83z"/><path d="M6.72 17.28a4 4 0 1 0 5.66-5.66l-1.34-1.34a2 2 0 1 0-2.83-2.83l-4.83 4.83a4 4 0 0 0 0.66 5z"/><path d="M9.88 9.88a2 2 0 1 0-2.83 2.83 2 2 0 0 0 2.83-2.83z"/></svg>
+                        Cari Rute
+                    </button>
+                    <button id="toggleLabelsBtn" class="w-full flex items-center justify-center bg-gray-700 text-white font-bold py-3 px-6 text-lg rounded-lg hover:bg-gray-800 transition-colors duration-300 shadow-lg transform hover:scale-105">
+                        <svg class="btn-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586a2 2 0 0 0-2.828 0L2.586 9.757a2 2 0 0 0 0 2.828l7.171 7.172a2 2 0 0 0 2.828 0l7.172-7.171a2 2 0 0 0 0-2.828L12.586 2.586z"/><circle cx="8.5" cy="8.5" r="1.5"/></svg>
+                        Nama Lokasi
+                    </button>
+                    <div class="flex items-center justify-center gap-2 pt-2">
+                        <button id="zoomOutBtn" class="bg-white text-gray-800 font-bold text-2xl rounded-full h-12 w-12 flex items-center justify-center hover:bg-gray-200 transition-colors duration-300 shadow-md">-</button>
+                        <span class="text-gray-700 font-semibold mx-2">Zoom</span>
+                        <button id="zoomInBtn" class="bg-white text-gray-800 font-bold text-2xl rounded-full h-12 w-12 flex items-center justify-center hover:bg-gray-200 transition-colors duration-300 shadow-md">+</button>
+                    </div>
+                </div>
+             </div>
+        </div>
+        
+        <!-- Panel Hasil -->
+        <div id="result" class="card p-4 rounded-xl shadow-lg text-center min-h-[6rem] flex flex-col items-center justify-center">
+            <p class="text-gray-500">Pilih lokasi awal dan tujuan, atau klik lokasi di peta untuk info.</p>
+        </div>
+        
+        <!-- Visualisasi Graf -->
+        <div class="card p-2 mt-6 rounded-xl shadow-lg overflow-hidden">
+            <canvas id="graphCanvas" width="900" height="600"></canvas>
+        </div>
+
+        <!-- Footer Section -->
+        <footer class="text-center p-4 mt-8 text-slate-600">
+            <div class="max-w-4xl mx-auto card rounded-xl p-6 shadow-md">
+                <h4 class="font-bold text-xl text-slate-800">Profil Kelompok 2</h4>
+                <p class="text-md text-slate-500 mb-6">Matematika Diskrit - PSIK 24A</p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    <!-- Profile Card 1 -->
+                    <div class="bg-slate-100/80 p-5 rounded-lg text-center transform hover:scale-105 hover:shadow-lg transition-transform duration-300">
+                        <div class="mx-auto mb-3 h-16 w-16 flex items-center justify-center rounded-full bg-indigo-200 text-indigo-600 font-bold text-2xl">
+                            AB
+                        </div>
+                        <p class="font-semibold text-slate-800">Angelica Barus</p>
+                        <p class="text-sm text-slate-500">(4243250029)</p>
+                    </div>
+                    <!-- Profile Card 2 -->
+                    <div class="bg-slate-100/80 p-5 rounded-lg text-center transform hover:scale-105 hover:shadow-lg transition-transform duration-300">
+                        <div class="mx-auto mb-3 h-16 w-16 flex items-center justify-center rounded-full bg-purple-200 text-purple-600 font-bold text-2xl">
+                            FA
+                        </div>
+                        <p class="font-semibold text-slate-800">Frengki Alfredo Matondang</p>
+                        <p class="text-sm text-slate-500">(4242550003)</p>
+                    </div>
+                    <!-- Profile Card 3 -->
+                    <div class="bg-slate-100/80 p-5 rounded-lg text-center transform hover:scale-105 hover:shadow-lg transition-transform duration-300">
+                        <div class="mx-auto mb-3 h-16 w-16 flex items-center justify-center rounded-full bg-sky-200 text-sky-600 font-bold text-2xl">
+                            TR
+                        </div>
+                        <p class="font-semibold text-slate-800">Tia Risky Yasmin Saketang</p>
+                        <p class="text-sm text-slate-500">(4243550014)</p>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Info Sidebar -->
+    <div id="infoSidebar" class="fixed top-0 right-0 h-full w-full max-w-sm bg-white/80 backdrop-blur-lg shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out z-50">
+        <div class="p-6 h-full flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="sidebarTitle" class="text-2xl font-bold text-slate-800">Nama Lokasi</h2>
+                <button id="closeSidebarBtn" class="p-2 rounded-full hover:bg-gray-200 text-gray-600 hover:text-gray-900 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="overflow-y-auto flex-grow">
+                <p id="sidebarDescription" class="text-gray-600 mb-6 leading-relaxed">Deskripsi lengkap tentang lokasi akan muncul di sini.</p>
+                <h3 class="text-xl font-semibold text-slate-700 mb-3 border-b pb-2">Koneksi Langsung:</h3>
+                <ul id="sidebarConnections" class="space-y-2">
+                    <!-- Connections will be populated here -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const startNodeSelect = document.getElementById('startNode');
+        const endNodeSelect = document.getElementById('endNode');
+        const findPathBtn = document.getElementById('findPathBtn');
+        const toggleLabelsBtn = document.getElementById('toggleLabelsBtn');
+        const zoomInBtn = document.getElementById('zoomInBtn');
+        const zoomOutBtn = document.getElementById('zoomOutBtn');
+        const resultDiv = document.getElementById('result');
+        const mainContent = document.getElementById('main-content');
+        const infoSidebar = document.getElementById('infoSidebar');
+        const sidebarTitle = document.getElementById('sidebarTitle');
+        const sidebarDescription = document.getElementById('sidebarDescription');
+        const sidebarConnections = document.getElementById('sidebarConnections');
+        const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+
+        let showLabels = true;
+        let currentPath = [];
+        let highlightedEdge = null;
+
+        // State untuk Zoom dan Pan
+        let scale = 1.0;
+        let originX = 0;
+        let originY = 0;
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        const MIN_SCALE = 0.3;
+        const MAX_SCALE = 4.0;
+
+        // === DATA LOKASI (TOTAL 50 LOKASI) ===
+        const nodes = {
+            'Istana Maimun': { x: 450, y: 450 },'Masjid Raya Al-Mashun': { x: 500, y: 420 },'Tjong A Fie Mansion': { x: 350, y: 300 },'Graha Maria Annai Velangkanni': { x: 150, y: 450 },'Gedung London Sumatera': { x: 450, y: 220 },'Kantor Pos Medan': { x: 480, y: 180 },'Menara Air Tirtanadi': { x: 550, y: 350 },'Rahmat Gallery': { x: 250, y: 280 },'Museum Negeri Sumut': { x: 650, y: 500 },'Taman Sri Deli': { x: 480, y: 380 },'Kesawan Square': { x: 400, y: 250 },'Kampung Madras': { x: 300, y: 350 },'Vihara Gunung Timur': { x: 200, y: 250 },'Penangkaran Buaya': { x: 80, y: 80 },'Medan Zoo': { x: 100, y: 550 },'Danau Siombak': { x: 800, y: 100 },'Tugu Bundaran SIB': { x: 300, y: 150 },'Titi Gantung': { x: 520, y: 240 },'Museum Perjuangan TNI': { x: 600, y: 280 },'Rumah Adat Karo': { x: 850, y: 550 },'Merdeka Walk': { x: 430, y: 250 },'Center Point Mall': { x: 550, y: 220 },'Stasiun Kereta Api Medan': { x: 540, y: 250 },'Universitas Sumatera Utara (USU)': { x: 180, y: 320 },'Taman Ahmad Yani': { x: 270, y: 320 },'Kuil Shri Mariamman': { x: 310, y: 380 },'Masjid Al-Osmani': { x: 750, y: 80 },'Vihara Maha Maitreya': { x: 820, y: 150 },'Pasar Ikan Lama': { x: 380, y: 220 },'Pos Bloc Medan': { x: 460, y: 180 },'Bandara Kualanamu (KNO)': { x: 880, y: 450 },'Terminal Amplas': { x: 700, y: 550 },'Kantor Gubernur Sumut': { x: 350, y: 420 },'Balai Kota Medan': { x: 420, y: 200 },'Stadion Teladan': { x: 600, y: 480 },'Sun Plaza': { x: 280, y: 250 },'RSUP H. Adam Malik': { x: 50, y: 250 },'Jalan Selat Panjang': { x: 360, y: 270 },'Pusat Pasar Medan': { x: 500, y: 300 },'Lapangan Benteng': { x: 400, y: 400 },'JW Marriott Hotel': { x: 320, y: 230 },'Deli Park Mall': { x: 580, y: 190 },'Pelabuhan Belawan': { x: 850, y: 50 },'Gedung DPRD Sumut': { x: 370, y: 440 },'Universitas Negeri Medan (UNIMED)': { x: 60, y: 350 },'RS Columbia Asia': { x: 330, y: 330 },'Taman Makam Pahlawan': { x: 680, y: 460 },'Simpang Susun Amplas': { x: 720, y: 580 },'Manhattan Times Square': { x: 250, y: 100 },'Jalan Pagaruyung': { x: 330, y: 390 },
+        };
+
+        const descriptions = {
+            'Istana Maimun': 'Ikon bersejarah Kota Medan dan peninggalan Kesultanan Deli dengan arsitektur megah yang memadukan gaya Melayu, Islam, dan Eropa.','Masjid Raya Al-Mashun': 'Masjid agung yang megah, dirancang oleh arsitek Belanda dengan gaya Maroko. Merupakan bagian tak terpisahkan dari sejarah Kesultanan Deli.','Tjong A Fie Mansion': 'Kediaman saudagar Tionghoa legendaris dengan perpaduan arsitektur Tionghoa, Eropa, dan Melayu yang indah dan bersejarah.','Graha Maria Annai Velangkanni': 'Gereja Katolik unik dengan arsitektur bergaya kuil Indo-Mughal, menjadi simbol kerukunan umat beragama.','Gedung London Sumatera': 'Bangunan bersejarah peninggalan kolonial Belanda yang ikonik dengan gaya arsitektur Art Deco, sering disebut Lonsum.','Kantor Pos Medan': 'Salah satu bangunan bersejarah di titik nol Kota Medan, dirancang oleh arsitek Belanda dengan gaya modern fungsional.','Menara Air Tirtanadi': 'Menara air peninggalan Belanda yang menjadi salah satu ikon kota dan masih berfungsi hingga kini.','Rahmat Gallery': 'Museum satwa liar yang diawetkan (taxidermy) dengan koleksi terlengkap di Asia, didirikan oleh seorang konservasionis.','Museum Negeri Sumut': 'Dikenal sebagai Gedung Arca, museum ini menyimpan ribuan koleksi sejarah dan budaya Sumatera Utara.','Taman Sri Deli': 'Taman indah yang terletak di seberang Masjid Raya Al-Mashun, dulunya merupakan bagian dari kompleks istana.','Kesawan Square': 'Kawasan Pecinan tua di Medan dengan deretan bangunan kuno yang kini menjadi pusat kuliner malam.','Kampung Madras': 'Dikenal sebagai "Little India" di Medan, kawasan ini penuh dengan kuil Hindu, toko-toko India, dan kuliner khas.','Vihara Gunung Timur': 'Vihara Taoisme terbesar di Kota Medan dan salah satu yang terbesar di Indonesia.','Penangkaran Buaya Asam Kumbang': 'Tempat penangkaran buaya terbesar di Asia Tenggara dengan ribuan ekor buaya dari berbagai ukuran.','Medan Zoo': 'Kebun binatang Simalingkar, rumah bagi berbagai spesies satwa dan menjadi tempat rekreasi keluarga.','Danau Siombak': 'Danau buatan di kawasan Medan Marelan yang menjadi destinasi rekreasi air dan memancing.','Tugu Bundaran SIB': 'Monumen untuk mengenang surat kabar Sinar Indonesia Baru (SIB) yang menjadi penanda pers di Medan.','Titi Gantung': 'Jembatan kereta api tua bersejarah yang kini menjadi ruang publik dan tempat nongkrong anak muda.','Museum Perjuangan TNI': 'Museum yang menyimpan koleksi dan diorama tentang sejarah perjuangan TNI di Sumatera Utara.','Rumah Adat Karo Garista': 'Sebuah area rekreasi yang menampilkan miniatur dan replika rumah adat Suku Karo.','Merdeka Walk': 'Pusat kuliner dan tempat berkumpul populer yang terletak di Lapangan Merdeka, jantung kota Medan.','Center Point Mall': 'Salah satu pusat perbelanjaan modern terbesar di Medan, terintegrasi langsung dengan stasiun kereta api.','Stasiun Kereta Api Medan': 'Hub transportasi utama kota yang melayani rute kereta api antarkota dan kereta bandara.','Universitas Sumatera Utara (USU)': 'Kampus negeri terbesar dan tertua di Sumatera, dengan area hijau yang luas di tengah kota.','Taman Ahmad Yani': 'Salah satu ruang terbuka hijau utama di kota, populer untuk berolahraga dan rekreasi keluarga.','Kuil Shri Mariamman': 'Kuil Hindu Dravida tertua di Medan, terletak di jantung Kampung Madras.','Masjid Al-Osmani': 'Masjid bersejarah di Medan Labuhan dengan arsitektur unik berwarna kuning cerah khas Melayu.','Vihara Maha Maitreya': 'Salah satu vihara terbesar di Indonesia, terletak di kompleks Cemara Asri dengan suasana yang damai.','Pasar Ikan Lama': 'Meskipun bernama pasar ikan, area ini adalah pusat perdagangan tekstil dan pasar tradisional yang ramai.','Pos Bloc Medan': 'Ruang kreatif publik yang menempati gedung kantor pos tua, menjadi tempat populer baru bagi anak muda.','Bandara Kualanamu (KNO)': 'Gerbang udara internasional utama untuk Medan dan Sumatera Utara, terletak di Deli Serdang.','Terminal Amplas': 'Terminal bus antarkota terbesar di Medan, melayani rute ke berbagai kota di Sumatera.','Kantor Gubernur Sumut': 'Pusat pemerintahan provinsi Sumatera Utara dengan gedung megah di Jalan Pangeran Diponegoro.','Balai Kota Medan': 'Merujuk pada gedung Balai Kota lama yang bersejarah (kini bagian dari hotel) dan kantor Walikota yang baru.','Stadion Teladan': 'Stadion sepak bola ikonik dan markas bersejarah klub kebanggaan warga Medan, PSMS.','Sun Plaza': 'Salah satu mal paling terkenal dan strategis di Medan, sering dijadikan titik pertemuan dan acuan lokasi.','RSUP H. Adam Malik': 'Rumah sakit rujukan terbesar di Sumatera Utara, menjadi pusat layanan kesehatan utama.','Jalan Selat Panjang': 'Surga kuliner malam legendaris yang terkenal dengan beragam masakan Tionghoa non-halal.','Pusat Pasar Medan': 'Pasar tradisional terbesar dan tersibuk di kota, pusat perbelanjaan kebutuhan pokok bagi warga.','Lapangan Benteng': 'Area terbuka luas yang sering digunakan untuk acara besar, pameran, serta kegiatan militer.','JW Marriott Hotel': 'Salah satu hotel bintang lima tertinggi dan termewah, gedungnya menjadi penanda cakrawala kota.','Deli Park Mall': 'Mal modern dan besar yang terintegrasi dengan apartemen dan perkantoran, landmark baru di Medan.','Pelabuhan Belawan': 'Pelabuhan utama dan tersibuk di luar Pulau Jawa, menjadi gerbang logistik dan ekonomi Medan.','Gedung DPRD Sumut': 'Kantor Dewan Perwakilan Rakyat Daerah Provinsi, pusat legislatif di Sumatera Utara.','Universitas Negeri Medan (UNIMED)': 'Kampus negeri besar yang berfokus pada pendidikan dan keguruan, berlokasi di dekat USU.','RS Columbia Asia': 'Rumah sakit swasta modern yang dikenal dengan layanan kesehatannya yang berkualitas.','Taman Makam Pahlawan Bukit Barisan': 'Kompleks pemakaman terhormat untuk para pahlawan yang berjuang demi bangsa.','Simpang Susun Amplas': 'Jembatan layang (flyover) vital yang mengurai kemacetan di persimpangan jalan tol dan Terminal Amplas.','Manhattan Times Square': 'Kompleks mal dan apartemen besar di area Medan Helvetia, menjadi pusat keramaian baru.','Jalan Pagaruyung': 'Kawasan kuliner malam terkenal lainnya, khususnya untuk hidangan khas India dan lokal di sekitar Kampung Madras.',
+        };
+
+        // === DATA RUTE DENGAN BOBOT DINAMIS ===
+        const graph = {
+            'Istana Maimun': { 'Masjid Raya Al-Mashun': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Taman Sri Deli': { waktu: { lancar: 2, normal: 3, macet: 8 } }, 'Menara Air Tirtanadi': { waktu: { lancar: 5, normal: 8, macet: 20 } }, 'Lapangan Benteng': { waktu: { lancar: 4, normal: 6, macet: 15 } } },
+            'Masjid Raya Al-Mashun': { 'Istana Maimun': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Taman Sri Deli': { waktu: { lancar: 1, normal: 2, macet: 7 } }, 'Museum Negeri Sumut': { waktu: { lancar: 10, normal: 15, macet: 30 } }, 'Stadion Teladan': { waktu: { lancar: 7, normal: 10, macet: 22 } } },
+            'Tjong A Fie Mansion': { 'Kesawan Square': { waktu: { lancar: 2, normal: 4, macet: 10 } }, 'Kampung Madras': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Rahmat Gallery': { waktu: { lancar: 5, normal: 8, macet: 18 } }, 'Pasar Ikan Lama': { waktu: { lancar: 4, normal: 6, macet: 15 } }, 'Jalan Selat Panjang': { waktu: { lancar: 2, normal: 3, macet: 9 } } },
+            'Graha Maria Annai Velangkanni': { 'Kampung Madras': { waktu: { lancar: 10, normal: 15, macet: 28 } }, 'Medan Zoo': { waktu: { lancar: 14, normal: 20, macet: 35 } }, 'Universitas Sumatera Utara (USU)': { waktu: { lancar: 8, normal: 12, macet: 25 } } },
+            'Gedung London Sumatera': { 'Kesawan Square': { waktu: { lancar: 1, normal: 2, macet: 7 } }, 'Kantor Pos Medan': { waktu: { lancar: 1, normal: 1, macet: 5 } }, 'Titi Gantung': { waktu: { lancar: 2, normal: 4, macet: 10 } }, 'Merdeka Walk': { waktu: { lancar: 2, normal: 3, macet: 8 } }, 'Pos Bloc Medan': { waktu: { lancar: 1, normal: 2, macet: 6 } }, 'Balai Kota Medan': { waktu: { lancar: 1, normal: 2, macet: 6 } } },
+            'Kantor Pos Medan': { 'Gedung London Sumatera': { waktu: { lancar: 1, normal: 1, macet: 5 } }, 'Kesawan Square': { waktu: { lancar: 2, normal: 3, macet: 8 } }, 'Titi Gantung': { waktu: { lancar: 2, normal: 3, macet: 9 } }, 'Pos Bloc Medan': { waktu: { lancar: 1, normal: 1, macet: 4 } } },
+            'Menara Air Tirtanadi': { 'Istana Maimun': { waktu: { lancar: 5, normal: 8, macet: 20 } }, 'Museum Negeri Sumut': { waktu: { lancar: 8, normal: 12, macet: 25 } }, 'Pusat Pasar Medan': { waktu: { lancar: 4, normal: 7, macet: 18 } } },
+            'Rahmat Gallery': { 'Tjong A Fie Mansion': { waktu: { lancar: 5, normal: 8, macet: 18 } }, 'Tugu Bundaran SIB': { waktu: { lancar: 7, normal: 10, macet: 20 } }, 'Vihara Gunung Timur': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Universitas Sumatera Utara (USU)': { waktu: { lancar: 7, normal: 10, macet: 22 } }, 'Taman Ahmad Yani': { waktu: { lancar: 4, normal: 6, macet: 15 } }, 'Sun Plaza': { waktu: { lancar: 2, normal: 3, macet: 9 } } },
+            'Museum Negeri Sumut': { 'Masjid Raya Al-Mashun': { waktu: { lancar: 10, normal: 15, macet: 30 } }, 'Menara Air Tirtanadi': { waktu: { lancar: 8, normal: 12, macet: 25 } }, 'Medan Zoo': { waktu: { lancar: 18, normal: 25, macet: 40 } }, 'Terminal Amplas': { waktu: { lancar: 7, normal: 10, macet: 20 } }, 'Stadion Teladan': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Taman Makam Pahlawan': { waktu: { lancar: 2, normal: 4, macet: 10 } } },
+            'Taman Sri Deli': { 'Istana Maimun': { waktu: { lancar: 2, normal: 3, macet: 8 } }, 'Masjid Raya Al-Mashun': { waktu: { lancar: 1, normal: 2, macet: 7 } } },
+            'Kesawan Square': { 'Tjong A Fie Mansion': { waktu: { lancar: 2, normal: 4, macet: 10 } }, 'Gedung London Sumatera': { waktu: { lancar: 1, normal: 2, macet: 7 } }, 'Kantor Pos Medan': { waktu: { lancar: 2, normal: 3, macet: 8 } }, 'Merdeka Walk': { waktu: { lancar: 1, normal: 2, macet: 6 } }, 'Pasar Ikan Lama': { waktu: { lancar: 2, normal: 3, macet: 9 } } },
+            'Kampung Madras': { 'Tjong A Fie Mansion': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Graha Maria Annai Velangkanni': { waktu: { lancar: 10, normal: 15, macet: 28 } }, 'Taman Ahmad Yani': { waktu: { lancar: 4, normal: 7, macet: 16 } }, 'Kuil Shri Mariamman': { waktu: { lancar: 1, normal: 1, macet: 5 } }, 'Kantor Gubernur Sumut': { waktu: { lancar: 5, normal: 8, macet: 18 } }, 'RS Columbia Asia': { waktu: { lancar: 2, normal: 4, macet: 10 } } },
+            'Vihara Gunung Timur': { 'Rahmat Gallery': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Tugu Bundaran SIB': { waktu: { lancar: 8, normal: 12, macet: 24 } }, 'Sun Plaza': { waktu: { lancar: 4, normal: 6, macet: 15 } } },
+            'Penangkaran Buaya': { 'Tugu Bundaran SIB': { waktu: { lancar: 14, normal: 20, macet: 35 } }, 'RSUP H. Adam Malik': { waktu: { lancar: 18, normal: 25, macet: 40 } } },
+            'Medan Zoo': { 'Museum Negeri Sumut': { waktu: { lancar: 18, normal: 25, macet: 40 } }, 'Graha Maria Annai Velangkanni': { waktu: { lancar: 14, normal: 20, macet: 35 } }, 'Rumah Adat Karo': { waktu: { lancar: 28, normal: 40, macet: 60 } } },
+            'Danau Siombak': { 'Museum Perjuangan TNI': { waktu: { lancar: 20, normal: 30, macet: 45 } }, 'Masjid Al-Osmani': { waktu: { lancar: 7, normal: 10, macet: 18 } }, 'Vihara Maha Maitreya': { waktu: { lancar: 10, normal: 15, macet: 25 } }, 'Pelabuhan Belawan': { waktu: { lancar: 14, normal: 20, macet: 30 } } },
+            'Tugu Bundaran SIB': { 'Rahmat Gallery': { waktu: { lancar: 7, normal: 10, macet: 20 } }, 'Vihara Gunung Timur': { waktu: { lancar: 8, normal: 12, macet: 24 } }, 'Penangkaran Buaya': { waktu: { lancar: 14, normal: 20, macet: 35 } }, 'Universitas Sumatera Utara (USU)': { waktu: { lancar: 5, normal: 8, macet: 18 } }, 'Manhattan Times Square': { waktu: { lancar: 7, normal: 10, macet: 20 } } },
+            'Titi Gantung': { 'Kantor Pos Medan': { waktu: { lancar: 2, normal: 3, macet: 9 } }, 'Gedung London Sumatera': { waktu: { lancar: 2, normal: 4, macet: 10 } }, 'Museum Perjuangan TNI': { waktu: { lancar: 7, normal: 10, macet: 20 } }, 'Center Point Mall': { waktu: { lancar: 2, normal: 3, macet: 8 } }, 'Stasiun Kereta Api Medan': { waktu: { lancar: 1, normal: 1, macet: 5 } } },
+            'Museum Perjuangan TNI': { 'Titi Gantung': { waktu: { lancar: 7, normal: 10, macet: 20 } }, 'Danau Siombak': { waktu: { lancar: 20, normal: 30, macet: 45 } }, 'Center Point Mall': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Deli Park Mall': { waktu: { lancar: 2, normal: 3, macet: 9 } } },
+            'Rumah Adat Karo': { 'Medan Zoo': { waktu: { lancar: 28, normal: 40, macet: 60 } }, 'Bandara Kualanamu (KNO)': { waktu: { lancar: 32, normal: 45, macet: 65 } } },
+            'Merdeka Walk': { 'Kesawan Square': { waktu: { lancar: 1, normal: 2, macet: 6 } }, 'Gedung London Sumatera': { waktu: { lancar: 2, normal: 3, macet: 8 } }, 'Pos Bloc Medan': { waktu: { lancar: 2, normal: 4, macet: 10 } }, 'Balai Kota Medan': { waktu: { lancar: 1, normal: 1, macet: 5 } } },
+            'Center Point Mall': { 'Stasiun Kereta Api Medan': { waktu: { lancar: 1, normal: 2, macet: 6 } }, 'Titi Gantung': { waktu: { lancar: 2, normal: 3, macet: 8 } }, 'Museum Perjuangan TNI': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Deli Park Mall': { waktu: { lancar: 1, normal: 2, macet: 7 } } },
+            'Stasiun Kereta Api Medan': { 'Center Point Mall': { waktu: { lancar: 1, normal: 2, macet: 6 } }, 'Titi Gantung': { waktu: { lancar: 1, normal: 1, macet: 5 } }, 'Pusat Pasar Medan': { waktu: { lancar: 3, normal: 5, macet: 14 } } },
+            'Universitas Sumatera Utara (USU)': { 'Rahmat Gallery': { waktu: { lancar: 7, normal: 10, macet: 22 } }, 'Graha Maria Annai Velangkanni': { waktu: { lancar: 8, normal: 12, macet: 25 } }, 'Tugu Bundaran SIB': { waktu: { lancar: 5, normal: 8, macet: 18 } }, 'RSUP H. Adam Malik': { waktu: { lancar: 12, normal: 18, macet: 30 } }, 'Universitas Negeri Medan (UNIMED)': { waktu: { lancar: 10, normal: 15, macet: 28 } } },
+            'Taman Ahmad Yani': { 'Rahmat Gallery': { waktu: { lancar: 4, normal: 6, macet: 15 } }, 'Kampung Madras': { waktu: { lancar: 4, normal: 7, macet: 16 } }, 'Kantor Gubernur Sumut': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'RS Columbia Asia': { waktu: { lancar: 2, normal: 3, macet: 8 } } },
+            'Kuil Shri Mariamman': { 'Kampung Madras': { waktu: { lancar: 1, normal: 1, macet: 5 } }, 'Jalan Pagaruyung': { waktu: { lancar: 1, normal: 2, macet: 6 } } },
+            'Masjid Al-Osmani': { 'Danau Siombak': { waktu: { lancar: 7, normal: 10, macet: 18 } }, 'Pelabuhan Belawan': { waktu: { lancar: 10, normal: 15, macet: 25 } } },
+            'Vihara Maha Maitreya': { 'Danau Siombak': { waktu: { lancar: 10, normal: 15, macet: 25 } } },
+            'Pasar Ikan Lama': { 'Kesawan Square': { waktu: { lancar: 2, normal: 3, macet: 9 } }, 'Tjong A Fie Mansion': { waktu: { lancar: 4, normal: 6, macet: 15 } }, 'Jalan Selat Panjang': { waktu: { lancar: 1, normal: 2, macet: 7 } } },
+            'Pos Bloc Medan': { 'Kantor Pos Medan': { waktu: { lancar: 1, normal: 1, macet: 4 } }, 'Gedung London Sumatera': { waktu: { lancar: 1, normal: 2, macet: 6 } }, 'Merdeka Walk': { waktu: { lancar: 2, normal: 4, macet: 10 } } },
+            'Bandara Kualanamu (KNO)': { 'Terminal Amplas': { waktu: { lancar: 20, normal: 30, macet: 50 } }, 'Rumah Adat Karo': { waktu: { lancar: 32, normal: 45, macet: 65 } } },
+            'Terminal Amplas': { 'Museum Negeri Sumut': { waktu: { lancar: 7, normal: 10, macet: 20 } }, 'Bandara Kualanamu (KNO)': { waktu: { lancar: 20, normal: 30, macet: 50 } }, 'Stadion Teladan': { waktu: { lancar: 8, normal: 12, macet: 25 } }, 'Simpang Susun Amplas': { waktu: { lancar: 2, normal: 3, macet: 8 } } },
+            'Kantor Gubernur Sumut': { 'Kampung Madras': { waktu: { lancar: 5, normal: 8, macet: 18 } }, 'Taman Ahmad Yani': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Lapangan Benteng': { waktu: { lancar: 2, normal: 3, macet: 9 } }, 'Gedung DPRD Sumut': { waktu: { lancar: 1, normal: 2, macet: 6 } }, 'Jalan Pagaruyung': { waktu: { lancar: 2, normal: 4, macet: 10 } } },
+            'Balai Kota Medan': { 'Merdeka Walk': { waktu: { lancar: 1, normal: 1, macet: 5 } }, 'Gedung London Sumatera': { waktu: { lancar: 1, normal: 2, macet: 6 } }, 'JW Marriott Hotel': { waktu: { lancar: 3, normal: 5, macet: 12 } } },
+            'Stadion Teladan': { 'Museum Negeri Sumut': { waktu: { lancar: 3, normal: 5, macet: 12 } }, 'Masjid Raya Al-Mashun': { waktu: { lancar: 7, normal: 10, macet: 22 } }, 'Terminal Amplas': { waktu: { lancar: 8, normal: 12, macet: 25 } }, 'Taman Makam Pahlawan': { waktu: { lancar: 4, normal: 6, macet: 14 } } },
+            'Sun Plaza': { 'Rahmat Gallery': { waktu: { lancar: 2, normal: 3, macet: 9 } }, 'Vihara Gunung Timur': { waktu: { lancar: 4, normal: 6, macet: 15 } }, 'JW Marriott Hotel': { waktu: { lancar: 4, normal: 7, macet: 16 } } },
+            'RSUP H. Adam Malik': { 'Universitas Sumatera Utara (USU)': { waktu: { lancar: 12, normal: 18, macet: 30 } }, 'Penangkaran Buaya': { waktu: { lancar: 18, normal: 25, macet: 40 } }, 'Universitas Negeri Medan (UNIMED)': { waktu: { lancar: 7, normal: 10, macet: 20 } } },
+            'Jalan Selat Panjang': { 'Tjong A Fie Mansion': { waktu: { lancar: 2, normal: 3, macet: 9 } }, 'Pasar Ikan Lama': { waktu: { lancar: 1, normal: 2, macet: 7 } } },
+            'Pusat Pasar Medan': { 'Stasiun Kereta Api Medan': { waktu: { lancar: 3, normal: 5, macet: 14 } }, 'Menara Air Tirtanadi': { waktu: { lancar: 4, normal: 7, macet: 18 } } },
+            'Lapangan Benteng': { 'Kantor Gubernur Sumut': { waktu: { lancar: 2, normal: 3, macet: 9 } }, 'Istana Maimun': { waktu: { lancar: 4, normal: 6, macet: 15 } }, 'Gedung DPRD Sumut': { waktu: { lancar: 1, normal: 2, macet: 6 } } },
+            'JW Marriott Hotel': { 'Sun Plaza': { waktu: { lancar: 4, normal: 7, macet: 16 } }, 'Balai Kota Medan': { waktu: { lancar: 3, normal: 5, macet: 12 } } },
+            'Deli Park Mall': { 'Center Point Mall': { waktu: { lancar: 1, normal: 2, macet: 7 } }, 'Museum Perjuangan TNI': { waktu: { lancar: 2, normal: 3, macet: 9 } } },
+            'Pelabuhan Belawan': { 'Masjid Al-Osmani': { waktu: { lancar: 10, normal: 15, macet: 25 } }, 'Danau Siombak': { waktu: { lancar: 14, normal: 20, macet: 30 } } },
+            'Gedung DPRD Sumut': { 'Kantor Gubernur Sumut': { waktu: { lancar: 1, normal: 2, macet: 6 } }, 'Lapangan Benteng': { waktu: { lancar: 1, normal: 2, macet: 7 } } },
+            'Universitas Negeri Medan (UNIMED)': { 'RSUP H. Adam Malik': { waktu: { lancar: 7, normal: 10, macet: 20 } }, 'Universitas Sumatera Utara (USU)': { waktu: { lancar: 10, normal: 15, macet: 28 } } },
+            'RS Columbia Asia': { 'Taman Ahmad Yani': { waktu: { lancar: 2, normal: 3, macet: 8 } }, 'Kampung Madras': { waktu: { lancar: 2, normal: 4, macet: 10 } } },
+            'Taman Makam Pahlawan': { 'Stadion Teladan': { waktu: { lancar: 4, normal: 6, macet: 14 } }, 'Museum Negeri Sumut': { waktu: { lancar: 2, normal: 4, macet: 10 } } },
+            'Simpang Susun Amplas': { 'Terminal Amplas': { waktu: { lancar: 2, normal: 3, macet: 8 } } },
+            'Manhattan Times Square': { 'Tugu Bundaran SIB': { waktu: { lancar: 7, normal: 10, macet: 20 } } },
+            'Jalan Pagaruyung': { 'Kuil Shri Mariamman': { waktu: { lancar: 1, normal: 2, macet: 6 } }, 'Kantor Gubernur Sumut': { waktu: { lancar: 2, normal: 4, macet: 10 } } },
+        };
+        
+        // Algoritma Dijkstra
+        function dijkstra(graph, start, end, trafficCondition) {
+            const distances = {};
+            const prev = {};
+            const pq = new Set();
+            for (let node in nodes) {
+                distances[node] = Infinity;
+                prev[node] = null;
+                pq.add(node);
+            }
+            distances[start] = 0;
+            while (pq.size > 0) {
+                let closestNode = [...pq].reduce((a, b) => distances[a] < distances[b] ? a : b);
+                if (closestNode === end || distances[closestNode] === Infinity) break;
+                pq.delete(closestNode);
+                if (graph[closestNode]) {
+                    for (let neighbor in graph[closestNode]) {
+                        if (pq.has(neighbor)) {
+                            let newDist = distances[closestNode] + graph[closestNode][neighbor]['waktu'][trafficCondition];
+                            if (newDist < distances[neighbor]) {
+                                distances[neighbor] = newDist;
+                                prev[neighbor] = closestNode;
+                            }
+                        }
+                    }
+                }
+            }
+            const path = [];
+            let current = end;
+            while(current) {
+                path.unshift(current);
+                current = prev[current];
+            }
+            if(path[0] === start) {
+                return { path, distance: distances[end] };
+            }
+            return { path: null, distance: Infinity };
+        }
+
+        // Fungsi utama untuk menggambar graf di canvas
+        function drawGraph(highlightedPath = []) {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+
+            ctx.save();
+            ctx.fillStyle = '#f8f9fa';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.translate(originX, originY);
+            ctx.scale(scale, scale);
+            
+            const trafficCondition = document.querySelector('input[name="traffic"]:checked').value;
+
+            const isHighlighted = (node1, node2) => {
+                for (let i = 0; i < highlightedPath.length - 1; i++) {
+                    if ((highlightedPath[i] === node1 && highlightedPath[i+1] === node2) || 
+                        (highlightedPath[i] === node2 && highlightedPath[i+1] === node1)) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            const isEdgeToHighlight = (node1, node2) => {
+                if (!highlightedEdge) return false;
+                return (highlightedEdge.from === node1 && highlightedEdge.to === node2) ||
+                       (highlightedEdge.from === node2 && highlightedEdge.to === node1);
+            };
+
+            // Gambar Rute (Edge)
+            for (let node in graph) {
+                for (let neighbor in graph[node]) {
+                    if (!nodes[node] || !nodes[neighbor]) continue;
+                    const { x: x1, y: y1 } = nodes[node];
+                    const { x: x2, y: y2 } = nodes[neighbor];
+                    const { waktu } = graph[node][neighbor];
+                    const displayTime = waktu[trafficCondition];
+                    const highlighted = isHighlighted(node, neighbor);
+                    const speciallyHighlighted = isEdgeToHighlight(node, neighbor);
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    
+                    if (speciallyHighlighted) {
+                        ctx.shadowColor = 'rgba(14, 165, 233, 0.9)';
+                        ctx.shadowBlur = 20 / scale;
+                        ctx.strokeStyle = '#0ea5e9';
+                        ctx.lineWidth = 9 / scale;
+                    } else if(highlighted) {
+                        ctx.shadowColor = 'rgba(249, 115, 22, 0.7)';
+                        ctx.shadowBlur = 15 / scale;
+                        ctx.strokeStyle = '#f97316';
+                        ctx.lineWidth = 8 / scale;
+                    } else {
+                        ctx.strokeStyle = '#e5e7eb';
+                        ctx.lineWidth = 4 / scale;
+                    }
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+
+                    if (scale > 0.8) {
+                        const midX = (x1 + x2) / 2;
+                        const midY = (y1 + y2) / 2;
+                        const angle = Math.atan2(y2 - y1, x2 - x1);
+                        
+                        ctx.save();
+                        ctx.translate(midX, midY);
+                        ctx.rotate(angle);
+                        if (angle < -Math.PI / 2 || angle > Math.PI / 2) {
+                           ctx.rotate(Math.PI);
+                        }
+                        
+                        const fontSize = 11 / scale;
+                        ctx.font = `600 ${fontSize}px Inter`;
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                        ctx.fillRect(-25 / scale, -11 / scale, 50 / scale, 22 / scale);
+                        ctx.fillStyle = '#1F2937';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(`${displayTime} min`, 0, 0);
+                        ctx.restore();
+                    }
+                }
+            }
+
+            // Gambar Lokasi (Node)
+            for (let node in nodes) {
+                const { x, y } = nodes[node];
+                const isPathNode = highlightedPath.includes(node);
+                const isStart = highlightedPath[0] === node;
+                const isEnd = highlightedPath[highlightedPath.length - 1] === node;
+
+                if (isPathNode) {
+                    ctx.shadowColor = isStart ? 'rgba(16, 185, 129, 0.7)' : (isEnd ? 'rgba(239, 68, 68, 0.7)' : 'rgba(59, 130, 246, 0.7)');
+                    ctx.shadowBlur = 25 / scale;
+                }
+                const pinRadius = 15 / scale;
+                ctx.beginPath();
+                ctx.arc(x, y, pinRadius, Math.PI, 0);
+                ctx.moveTo(x - pinRadius, y);
+                ctx.lineTo(x, y + (20 / scale));
+                ctx.lineTo(x + pinRadius, y);
+                ctx.closePath();
+                
+                let nodeColor = '#6b7280';
+                if(isStart) nodeColor = '#10b981';
+                else if(isEnd) nodeColor = '#ef4444';
+                else if(isPathNode) nodeColor = '#3b82f6';
+
+                ctx.fillStyle = nodeColor;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 3 / scale;
+                ctx.stroke();
+            }
+            
+            // Gambar Label Nama
+            if (showLabels && scale > 0.6) {
+                for (let node in nodes) {
+                    const { x, y } = nodes[node];
+                    const labelY = y + (40 / scale);
+                    const fontSize = 12 / scale;
+                    ctx.font = `600 ${fontSize}px Inter`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    const textWidth = ctx.measureText(node).width;
+                    const padding = 8 / scale;
+                    
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.fillRect(x - textWidth / 2 - padding, labelY - (13 / scale), textWidth + (padding * 2), 26 / scale);
+
+                    ctx.fillStyle = '#111827';
+                    ctx.fillText(node, x, labelY);
+                }
+            }
+            ctx.restore();
+        }
+        
+        function findAndDrawPath() {
+            highlightedEdge = null;
+            const startNode = startNodeSelect.value;
+            const endNode = endNodeSelect.value;
+            const trafficCondition = document.querySelector('input[name="traffic"]:checked').value;
+            
+            if (!startNode || !endNode) {
+                resultDiv.innerHTML = `<p class="text-yellow-600 font-bold">Silakan pilih lokasi awal dan tujuan terlebih dahulu.</p>`;
+                return;
+            }
+            if (startNode === endNode) {
+                 resultDiv.innerHTML = `<p class="text-yellow-600 font-bold">Lokasi awal dan tujuan tidak boleh sama.</p>`;
+                 currentPath = [];
+                 drawGraph();
+                 return;
+            }
+            const { path, distance } = dijkstra(graph, startNode, endNode, trafficCondition);
+            if (path) {
+                currentPath = path;
+                resultDiv.innerHTML = `
+                    <p class="text-lg text-gray-700">Rute Tercepat Ditemukan:</p>
+                    <p class="font-bold text-indigo-600 text-xl my-2 break-words">${path.join(' → ')}</span></p>
+                    <p class="text-2xl font-bold text-emerald-600">Total Estimasi Waktu: ${distance} menit</p>
+                `;
+                drawGraph(path);
+            } else {
+                 currentPath = [];
+                 resultDiv.innerHTML = `<p class="text-red-600 font-bold text-xl">Tidak ditemukan rute antara ${startNode} dan ${endNode}.</p>`;
+                 drawGraph();
+            }
+        }
+        
+        function openSidebar(nodeName) {
+            const description = descriptions[nodeName] || 'Deskripsi untuk lokasi ini belum tersedia.';
+            const connections = graph[nodeName] || {};
+            const trafficCondition = document.querySelector('input[name="traffic"]:checked').value;
+
+            sidebarTitle.textContent = nodeName;
+            sidebarDescription.textContent = description;
+            sidebarConnections.innerHTML = '';
+
+            if (Object.keys(connections).length > 0) {
+                for (const neighbor in connections) {
+                    const li = document.createElement('li');
+                    li.className = 'flex justify-between items-center bg-gray-100 p-3 rounded-lg hover:bg-gray-200 transition-colors cursor-pointer';
+                    li.dataset.neighbor = neighbor;
+                    li.innerHTML = `
+                        <span class="font-medium text-gray-800">${neighbor}</span>
+                        <span class="font-bold text-indigo-600">${connections[neighbor].waktu[trafficCondition]} min</span>
+                    `;
+                    li.addEventListener('click', () => {
+                        highlightedEdge = { from: nodeName, to: li.dataset.neighbor };
+                        drawGraph(currentPath);
+                    });
+                    sidebarConnections.appendChild(li);
+                }
+            } else {
+                sidebarConnections.innerHTML = '<li class="text-gray-500">Tidak ada koneksi langsung dari lokasi ini.</li>';
+            }
+
+            infoSidebar.classList.remove('translate-x-full');
+            const sidebarWidth = infoSidebar.offsetWidth;
+            mainContent.style.marginRight = `${sidebarWidth}px`;
+        }
+
+        function closeSidebar() {
+            infoSidebar.classList.add('translate-x-full');
+            mainContent.style.marginRight = '0';
+            highlightedEdge = null;
+            drawGraph(currentPath);
+        }
+
+        function handleCanvasClick(e) {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            const canvasX = (mouseX - originX) / scale;
+            const canvasY = (mouseY - originY) / scale;
+
+            let clickedNode = null;
+            for (const nodeName in nodes) {
+                const node = nodes[nodeName];
+                const distance = Math.sqrt(Math.pow(node.x - canvasX, 2) + Math.pow(node.y - canvasY, 2));
+
+                if (distance < (15 / scale)) {
+                    clickedNode = nodeName;
+                    break;
+                }
+            }
+            if (clickedNode) {
+                highlightedEdge = null;
+                openSidebar(clickedNode);
+            }
+        }
+
+        function init() {
+            const nodeKeys = Object.keys(nodes);
+            nodeKeys.sort();
+            startNodeSelect.innerHTML = '<option value="" disabled selected>Pilih Lokasi Awal</option>';
+            endNodeSelect.innerHTML = '<option value="" disabled selected>Pilih Lokasi Tujuan</option>';
+            nodeKeys.forEach(key => {
+                startNodeSelect.innerHTML += `<option value="${key}">${key}</option>`;
+                endNodeSelect.innerHTML += `<option value="${key}">${key}</option>`;
+            });
+
+            findPathBtn.addEventListener('click', findAndDrawPath);
+            toggleLabelsBtn.addEventListener('click', () => {
+                showLabels = !showLabels;
+                drawGraph(currentPath);
+            });
+            closeSidebarBtn.addEventListener('click', closeSidebar);
+            canvas.addEventListener('click', handleCanvasClick);
+            
+            const trafficRadios = document.querySelectorAll('input[name="traffic"]');
+            trafficRadios.forEach(radio => {
+                radio.addEventListener('change', () => {
+                    drawGraph(currentPath); 
+                    const currentSidebarNode = sidebarTitle.textContent;
+                    if (!infoSidebar.classList.contains('translate-x-full') && nodes[currentSidebarNode]) {
+                        openSidebar(currentSidebarNode);
+                    }
+                    if (startNodeSelect.value && endNodeSelect.value) {
+                        findAndDrawPath();
+                    }
+                });
+            });
+
+            canvas.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                dragStartX = e.clientX - originX;
+                dragStartY = e.clientY - originY;
+            });
+            canvas.addEventListener('mouseup', () => isDragging = false);
+            canvas.addEventListener('mouseleave', () => isDragging = false);
+            canvas.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    originX = e.clientX - dragStartX;
+                    originY = e.clientY - dragStartY;
+                    drawGraph(currentPath);
+                }
+            });
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const zoomIntensity = 0.1;
+                const wheel = e.deltaY < 0 ? 1 : -1;
+                const zoom = Math.exp(wheel * zoomIntensity);
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale * zoom));
+                originX -= (mouseX - originX) * (newScale / scale - 1);
+                originY -= (mouseY - originY) * (newScale / scale - 1);
+                scale = newScale;
+                drawGraph(currentPath);
+            });
+            zoomInBtn.addEventListener('click', () => {
+                const newScale = Math.min(MAX_SCALE, scale * 1.3);
+                originX -= (canvas.width / 2 - originX) * (newScale / scale - 1);
+                originY -= (canvas.height / 2 - originY) * (newScale / scale - 1);
+                scale = newScale;
+                drawGraph(currentPath);
+            });
+            zoomOutBtn.addEventListener('click', () => {
+                const newScale = Math.max(MIN_SCALE, scale / 1.3);
+                originX -= (canvas.width / 2 - originX) * (newScale / scale - 1);
+                originY -= (canvas.height / 2 - originY) * (newScale / scale - 1);
+                scale = newScale;
+                drawGraph(currentPath);
+            });
+
+            drawGraph();
+        }
+
+        init();
+    </script>
+
+</body>
+</html>
+
